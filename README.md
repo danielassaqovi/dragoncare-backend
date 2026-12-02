@@ -6,7 +6,7 @@ dilatih. Backend **tidak melatih ulang model**; ia hanya menjalankan
 inferensi memakai artefak `.tflite` hasil training.
 
 Repositori ini adalah bagian backend. Aplikasi Flutter-nya ada di repo
-terpisah: <https://github.com/danielassaqovi/dragoncare-app>.
+terpisah: <https://github.com/ArjnCrly/PBL-Semester-5-Kelompok-1>.
 
 ```
 Flutter app  --POST /api/predict (multipart)-->  backend ini (Flask + TFLite)
@@ -260,7 +260,7 @@ curl -X POST http://127.0.0.1:5000/api/predict -F "image=@foto.jpg"
 ## 9. Menghubungkan aplikasi Flutter
 
 Aplikasi Flutter ada di repo terpisah:
-<https://github.com/danielassaqovi/dragoncare-app>
+<https://github.com/ArjnCrly/PBL-Semester-5-Kelompok-1>
 
 | Lingkungan                | Base URL                      |
 | ------------------------- | ----------------------------- |
