@@ -1,0 +1,20 @@
+{
+  "organ": "buah",
+  "num_classes": 3,
+  "class_names": [
+    "Buah - Busuk Hitam",
+    "Buah - Jamur",
+    "Buah - Sehat"
+  ],
+  "train_size": 3357,
+  "val_size": 720,
+  "test_size": 720,
+  "test_loss": 0.1302957683801651,
+  "accuracy": 0.9722222222222222,
+  "precision_macro": 0.9729324808679647,
+  "recall_macro": 0.9720234737144337,
+  "f1_macro": 0.9718934176367223,
+  "precision_weighted": 0.9729233661080434,
+  "recall_weighted": 0.9722222222222222,
+  "f1_weighted": 0.971991711430307
+}

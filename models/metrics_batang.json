@@ -1,0 +1,22 @@
+{
+  "organ": "batang",
+  "num_classes": 5,
+  "class_names": [
+    "Batang - Kanker Batang",
+    "Batang - Karat",
+    "Batang - Kudis",
+    "Batang - Luka Bakar",
+    "Batang - Sehat"
+  ],
+  "train_size": 5755,
+  "val_size": 1233,
+  "test_size": 1234,
+  "test_loss": 0.2875368893146515,
+  "accuracy": 0.9262560777957861,
+  "precision_macro": 0.9307490565161265,
+  "recall_macro": 0.9246092674193708,
+  "f1_macro": 0.9266204463548167,
+  "precision_weighted": 0.9279520624663529,
+  "recall_weighted": 0.9262560777957861,
+  "f1_weighted": 0.9260358146741429
+}

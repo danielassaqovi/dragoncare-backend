@@ -1,0 +1,14 @@
+{
+  "organ": "buah",
+  "class_names": [
+    "Buah - Busuk Hitam",
+    "Buah - Jamur",
+    "Buah - Sehat"
+  ],
+  "class_to_idx": {
+    "Buah - Busuk Hitam": 0,
+    "Buah - Jamur": 1,
+    "Buah - Sehat": 2
+  },
+  "preprocessing": "input RGB 0-255, resize 224x224, normalisasi di dalam model"
+}

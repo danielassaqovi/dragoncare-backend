@@ -1,0 +1,18 @@
+{
+  "organ": "batang",
+  "class_names": [
+    "Batang - Kanker Batang",
+    "Batang - Karat",
+    "Batang - Kudis",
+    "Batang - Luka Bakar",
+    "Batang - Sehat"
+  ],
+  "class_to_idx": {
+    "Batang - Kanker Batang": 0,
+    "Batang - Karat": 1,
+    "Batang - Kudis": 2,
+    "Batang - Luka Bakar": 3,
+    "Batang - Sehat": 4
+  },
+  "preprocessing": "input RGB 0-255, resize 224x224, normalisasi di dalam model"
+}
