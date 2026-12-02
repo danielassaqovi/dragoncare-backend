@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import logging
 
-from flask import Flask
+from flask import Flask, jsonify
+from werkzeug.exceptions import HTTPException
 
 from .config import Config
 from .routes.prediction import api
@@ -26,5 +27,82 @@ def create_app(config_object=Config) -> Flask:
     app.extensions["model_service"] = service
 
     app.register_blueprint(api)
+
+    @app.errorhandler(413)
+    def handle_too_large(_error):
+        limit = app.config.get("MAX_CONTENT_LENGTH_MB", 10)
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": {
+                        "code": "FILE_TOO_LARGE",
+                        "message": f"Uploaded file exceeds the {limit} MB limit",
+                    },
+                }
+            ),
+            413,
+        )
+
+    @app.errorhandler(404)
+    def handle_not_found(_error):
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": {
+                        "code": "NOT_FOUND",
+                        "message": "The requested endpoint does not exist",
+                    },
+                }
+            ),
+            404,
+        )
+
+    @app.errorhandler(405)
+    def handle_method_not_allowed(_error):
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": {
+                        "code": "METHOD_NOT_ALLOWED",
+                        "message": "HTTP method is not allowed for this endpoint",
+                    },
+                }
+            ),
+            405,
+        )
+
+    @app.errorhandler(HTTPException)
+    def handle_http_exception(error: HTTPException):
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": {
+                        "code": error.name.upper().replace(" ", "_"),
+                        "message": error.description,
+                    },
+                }
+            ),
+            error.code or 500,
+        )
+
+    @app.errorhandler(Exception)
+    def handle_unexpected(error: Exception):
+        logging.getLogger(__name__).exception("Unhandled error: %s", error)
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "An unexpected error occurred",
+                    },
+                }
+            ),
+            500,
+        )
 
     return app
