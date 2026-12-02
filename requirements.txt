@@ -1,0 +1,4 @@
+Flask>=3.0,<4
+ai-edge-litert>=2.0,<3
+numpy>=1.24,<3
+Pillow>=10,<14

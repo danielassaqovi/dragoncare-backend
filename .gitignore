@@ -1,0 +1,30 @@
+# Catatan: .gitignore di root repositori juga mencakup pola-pola ini.
+# File ini dipertahankan agar backend tetap aman bila disalin terpisah.
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Artefak model besar (unduh dari Google Drive, lihat README)
+models/*.tflite
+models/*.keras
+models/*.h5
+models/*.onnx
+models/*.pt
+models/*.pth
+models/*.zip
+
+# Upload sementara
+tmp/
+uploads/

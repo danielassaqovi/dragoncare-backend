@@ -1,0 +1,7 @@
+# Dependency tambahan untuk pengembangan/penyiapan backend.
+# Runtime aplikasi hanya membutuhkan requirements.txt.
+#
+#   pip install -r requirements.txt -r requirements-dev.txt
+
+# Mengunduh artefak model dari Google Drive (lihat scripts/download_models.sh).
+gdown>=5.0
