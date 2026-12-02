@@ -69,6 +69,16 @@ class Config:
     # fallback jika metadata model tidak menyebutkannya.
     DEFAULT_INPUT_SIZE = 224
 
+    # --- CORS (development) ---------------------------------------------
+    # Kosong = CORS dimatikan (default, aman untuk production). Isi dengan
+    # origin web development, mis. "http://localhost:8080", atau "*" bila
+    # memang diperlukan saat pengujian lokal.
+    CORS_ALLOWED_ORIGINS = tuple(
+        origin.strip()
+        for origin in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",")
+        if origin.strip()
+    )
+
 
 class TestConfig(Config):
     """Konfigurasi untuk pengujian otomatis."""

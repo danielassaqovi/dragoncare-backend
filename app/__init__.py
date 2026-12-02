@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 from werkzeug.exceptions import HTTPException
 
 from .config import Config
@@ -27,6 +27,28 @@ def create_app(config_object=Config) -> Flask:
     app.extensions["model_service"] = service
 
     app.register_blueprint(api)
+
+    # CORS hanya aktif jika CORS_ALLOWED_ORIGINS diisi (kebutuhan development
+    # Flutter Web). Default tidak mengubah perilaku API untuk mobile.
+    cors_origins = app.config.get("CORS_ALLOWED_ORIGINS") or ()
+
+    if cors_origins:
+
+        @app.after_request
+        def add_cors_headers(response):
+            origin = request.headers.get("Origin")
+            if not origin:
+                return response
+            if "*" in cors_origins or origin in cors_origins:
+                response.headers["Access-Control-Allow-Origin"] = (
+                    "*" if "*" in cors_origins else origin
+                )
+                response.headers["Vary"] = "Origin"
+                response.headers["Access-Control-Allow-Methods"] = (
+                    "GET, POST, OPTIONS"
+                )
+                response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+            return response
 
     @app.errorhandler(413)
     def handle_too_large(_error):
