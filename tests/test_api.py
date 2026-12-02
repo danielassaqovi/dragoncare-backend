@@ -11,8 +11,7 @@ from PIL import Image
 from app import create_app
 from app.config import TestConfig
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-SAMPLE_IMAGE = PROJECT_ROOT / "assets" / "images" / "batang_sakit.jpg"
+SAMPLE_IMAGE = Path(__file__).resolve().parent / "fixtures" / "batang_sakit.jpg"
 
 
 class ApiTestCase(unittest.TestCase):
