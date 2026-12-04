@@ -3,5 +3,8 @@
 #
 #   pip install -r requirements.txt -r requirements-dev.txt
 
+# Klien HTTP untuk fastapi.testclient (pengujian API).
+httpx>=0.27,<1
+
 # Mengunduh artefak model dari Google Drive (lihat scripts/download_models.sh).
 gdown>=5.0

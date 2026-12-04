@@ -1,4 +1,12 @@
-Flask>=3.0,<4
+# Dependency runtime backend DragonCare.
+#
+# Web framework: FastAPI + Uvicorn (ASGI).
+# python-multipart wajib untuk membaca form/multipart (field `image`).
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+python-multipart>=0.0.9,<1
+
+# Inferensi model
 ai-edge-litert>=2.0,<3
 numpy>=1.24,<3
 Pillow>=10,<14
