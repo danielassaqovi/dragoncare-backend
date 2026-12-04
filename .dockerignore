@@ -1,0 +1,33 @@
+# Konteks build Docker. Yang dikecualikan di sini tidak dikirim ke daemon.
+
+.git
+.gitignore
+.venv
+venv
+env
+__pycache__
+**/__pycache__
+*.py[cod]
+.pytest_cache
+.coverage
+htmlcov
+.env
+.env.*
+!.env.example
+
+# Dokumentasi & aset yang tidak dibutuhkan saat runtime
+docs
+tests
+*.md
+
+# Model: .tflite SENGAJA tidak dikecualikan karena ikut dibutuhkan image.
+# File besar lain yang tidak dipakai runtime:
+models/*.keras
+models/*.h5
+models/*.onnx
+models/*.pt
+models/*.pth
+models/*.zip
+
+tmp
+uploads
