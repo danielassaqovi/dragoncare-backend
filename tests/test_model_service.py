@@ -16,7 +16,7 @@ class ModelServiceTestCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = create_app(TestConfig)
-        cls.service = cls.app.extensions["model_service"]
+        cls.service = cls.app.state.model_service
 
     def test_models_are_loaded(self):
         self.assertFalse(self.service.errors, f"Model gagal dimuat: {self.service.errors}")
