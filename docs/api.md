@@ -1,12 +1,34 @@
 # API Reference — DragonCare
 
 Dokumen ini adalah **rujukan resmi** kontrak REST API DragonCare.
-Kode implementasinya ada di `app/routes/prediction.py`.
+Kode implementasinya ada di `app/routes/prediction.py` (FastAPI).
 
 - Base URL default: `http://127.0.0.1:5000`
 - Format request: `multipart/form-data` (hanya untuk prediksi)
 - Format respons: `application/json`, selalu memiliki field `success`
 - Tidak ada autentikasi
+- Dokumentasi interaktif: `GET /docs` (Swagger UI), `GET /openapi.json`
+
+Kontrak di bawah ini **tidak berubah** sejak backend masih memakai Flask,
+sehingga klien Flutter lama tetap kompatibel.
+
+---
+
+## `GET /`
+
+Info singkat layanan, berguna untuk cek cepat bahwa base URL benar.
+
+**Respons 200**
+
+```json
+{
+  "success": true,
+  "name": "DragonCare API",
+  "version": "1.0.0",
+  "docs": "/docs",
+  "health": "/api/health"
+}
+```
 
 ---
 
@@ -135,10 +157,11 @@ memakai bentuk yang sama, sehingga klien cukup memeriksa satu pola:
 | -------------------- | ---- | ------------------------------------------------- |
 | `NO_IMAGE`           | 400  | Field `image` tidak ada atau nama file kosong      |
 | `EMPTY_FILE`         | 400  | File terkirim tetapi berukuran 0 byte              |
-| `FILE_TOO_LARGE`     | 400/413 | Melebihi batas `MAX_CONTENT_LENGTH_MB`         |
+| `FILE_TOO_LARGE`     | 413  | Body request melebihi `MAX_CONTENT_LENGTH_MB`      |
 | `INVALID_IMAGE`      | 400  | Byte bukan gambar valid, atau tidak bisa di-decode |
 | `UNSUPPORTED_FORMAT` | 400  | Format di luar JPEG / PNG / WEBP                   |
 | `INVALID_ORGAN`      | 400  | `organ` bukan `batang` / `buah`                    |
+| `INVALID_REQUEST`    | 400  | Validasi request gagal karena alasan lain          |
 | `MODEL_NOT_LOADED`   | 503  | Model organ tersebut gagal dimuat                  |
 | `INFERENCE_ERROR`    | 500  | Interpreter gagal menjalankan inferensi            |
 | `NOT_FOUND`          | 404  | Endpoint tidak ada                                 |

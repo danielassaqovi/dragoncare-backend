@@ -1,4 +1,4 @@
-# DragonCare Backend (Flask + TFLite)
+# DragonCare Backend (FastAPI + TFLite)
 
 REST API untuk menerima foto batang atau buah naga, lalu mengembalikan
 hasil klasifikasi kondisi tanaman dari model machine learning yang sudah
@@ -9,12 +9,13 @@ Repositori ini adalah bagian backend. Aplikasi Flutter-nya ada di repo
 terpisah: <https://github.com/ArjnCrly/PBL-Semester-5-Kelompok-1>.
 
 ```
-Flutter app  --POST /api/predict (multipart)-->  backend ini (Flask + TFLite)
+Flutter app  --POST /api/predict (multipart)-->  backend ini (FastAPI + TFLite)
              <--kelas + confidence (JSON)-------
 ```
 
 - Kontrak API lengkap: [`docs/api.md`](docs/api.md)
-- Ringkasan endpoint: [bagian 7](#7-endpoint)
+- Dokumentasi interaktif (Swagger UI): `http://127.0.0.1:5000/docs`
+- Menjalankan dengan Docker: [`docs/docker.md`](docs/docker.md)
 
 ## Daftar isi
 
@@ -34,14 +35,19 @@ Flutter app  --POST /api/predict (multipart)-->  backend ini (Flask + TFLite)
 - Python 3.11 atau 3.12 (disarankan)
 - `pip` dan virtual environment
 - Koneksi internet hanya saat memasang dependency dan mengunduh model
+- (opsional) Docker untuk menjalankan tanpa memasang Python
 
 ## 2. Struktur repositori
 
 ```text
 .
 ├── app/
-│   ├── __init__.py          # application factory, error handler JSON, CORS
+│   ├── __init__.py          # application factory FastAPI, CORS, middleware
 │   ├── config.py            # konfigurasi via environment variable
+│   ├── dependencies.py      # dependency injection (ModelService)
+│   ├── errors.py            # handler error agar JSON selalu seragam
+│   ├── middleware.py        # pembatas ukuran body (413)
+│   ├── schemas.py           # model Pydantic = kontrak respons
 │   ├── routes/
 │   │   └── prediction.py    # /api/health, /api/model/info, /api/predict
 │   └── services/
@@ -50,13 +56,17 @@ Flutter app  --POST /api/predict (multipart)-->  backend ini (Flask + TFLite)
 ├── models/                  # artefak model + metadata (lihat bagian 4)
 ├── tests/                   # unittest dengan model asli
 ├── docs/
-│   └── api.md               # kontrak API lengkap
+│   ├── api.md               # kontrak API lengkap
+│   └── docker.md            # panduan Docker
 ├── scripts/
 │   ├── download_models.sh   # unduh artefak model dari Google Drive
-│   └── run_backend.sh       # jalankan server
+│   ├── run_backend.sh       # jalankan server
+│   └── healthcheck.py       # healthcheck container
+├── Dockerfile
+├── docker-compose.yml
 ├── .env.example
 ├── requirements.txt         # dependency runtime
-├── requirements-dev.txt     # gdown (unduh model)
+├── requirements-dev.txt     # httpx (test client) + gdown
 └── run.py
 ```
 
@@ -73,9 +83,14 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt -r requirements-dev.txt
 ```
 
-Dependency runtime: `Flask`, `ai-edge-litert` (runtime TFLite), `numpy`,
-`Pillow`. `requirements-dev.txt` hanya berisi `gdown`, yang dibutuhkan
-untuk mengunduh model.
+Dependency runtime: `fastapi`, `uvicorn[standard]`, `python-multipart`
+(pembaca multipart untuk field `image`), `ai-edge-litert` (runtime TFLite),
+`numpy`, `Pillow`. `requirements-dev.txt` berisi `httpx` (dibutuhkan
+`fastapi.testclient`) dan `gdown` untuk mengunduh model.
+
+> **Catatan migrasi dari Flask.** Kerangka web sekarang FastAPI, tetapi
+> kontrak HTTP tidak berubah: field form, bentuk JSON, dan kode error tetap
+> sama, sehingga aplikasi Flutter tidak perlu diubah.
 
 ## 4. Menyiapkan model
 
@@ -163,13 +178,18 @@ cp .env.example .env
 
 | Variable                | Default  | Keterangan                                        |
 | ----------------------- | -------- | ------------------------------------------------- |
-| `FLASK_HOST`            | `0.0.0.0`| Agar bisa diakses dari HP di jaringan yang sama    |
-| `FLASK_PORT`            | `5000`   | Port backend                                      |
-| `FLASK_DEBUG`           | `false`  | Jangan `true` untuk production                    |
+| `APP_HOST`              | `0.0.0.0`| Agar bisa diakses dari HP di jaringan yang sama    |
+| `APP_PORT`              | `5000`   | Port backend                                      |
+| `APP_DEBUG`             | `false`  | Jangan `true` untuk production                    |
+| `APP_DOCS_ENABLED`      | `true`   | Matikan untuk menutup `/docs` dan `/openapi.json`  |
 | `MODEL_DIR`             | `models` | Lokasi artefak model                              |
 | `DEFAULT_ORGAN`         | `batang` | Dipakai jika request tanpa field `organ`           |
 | `MAX_CONTENT_LENGTH_MB` | `10`     | Batas ukuran upload                               |
 | `CORS_ALLOWED_ORIGINS`  | _(kosong)_ | Daftar origin dipisah koma; kosong = CORS mati  |
+
+Nama lama `FLASK_HOST`, `FLASK_PORT`, dan `FLASK_DEBUG` **masih diterima**
+agar skrip dan catatan lama tetap berjalan; nilai `APP_*` menang bila
+keduanya diisi.
 
 `run.py` membaca environment variable langsung. Untuk memuat `.env`:
 
@@ -199,10 +219,16 @@ source .venv/bin/activate
 python run.py
 ```
 
-Atau lewat Flask CLI:
+Atau langsung dengan Uvicorn:
 
 ```bash
-flask --app run:app run --host 0.0.0.0 --port 5000
+uvicorn run:app --host 0.0.0.0 --port 5000 --workers 1
+```
+
+Atau dengan Docker:
+
+```bash
+docker compose up --build
 ```
 
 Model dimuat **satu kali saat startup**. Jika model tidak ditemukan,
@@ -210,13 +236,23 @@ server tetap berjalan dan `/api/health` melaporkan `model_loaded: false`
 beserta error per organ — aplikasi klien mendapat pesan yang jelas,
 bukan koneksi putus.
 
+### Kenapa endpoint `predict` bukan `async def`
+
+Inferensi TFLite adalah operasi CPU-blocking. FastAPI menjalankan fungsi
+`def` biasa di threadpool, sehingga event loop tetap bisa melayani
+`/api/health` selama model bekerja. Mengubahnya menjadi `async def` akan
+membekukan seluruh server saat satu prediksi berjalan.
+
 ## 7. Endpoint
 
 | Endpoint             | Fungsi                                              |
 | -------------------- | --------------------------------------------------- |
+| `GET /`              | Info singkat layanan (nama, versi, tautan docs)      |
 | `GET /api/health`    | Status server + status pemuatan tiap model          |
 | `GET /api/model/info`| Metadata model yang benar-benar dimuat              |
 | `POST /api/predict`  | Klasifikasi gambar (`image` wajib, `organ` opsional)|
+| `GET /docs`          | Swagger UI (dokumentasi interaktif)                  |
+| `GET /openapi.json`  | Skema OpenAPI 3.1                                    |
 
 ```bash
 curl -X POST http://127.0.0.1:5000/api/predict \
@@ -231,8 +267,9 @@ Semua respons error memakai bentuk yang sama:
 ```
 
 Kode error: `NO_IMAGE`, `EMPTY_FILE`, `FILE_TOO_LARGE`, `INVALID_IMAGE`,
-`UNSUPPORTED_FORMAT`, `INVALID_ORGAN`, `MODEL_NOT_LOADED`,
-`INFERENCE_ERROR`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`, `INTERNAL_ERROR`.
+`UNSUPPORTED_FORMAT`, `INVALID_ORGAN`, `INVALID_REQUEST`,
+`MODEL_NOT_LOADED`, `INFERENCE_ERROR`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`,
+`INTERNAL_ERROR`.
 
 Contoh respons lengkap, arti tiap kode, dan aturan preprocessing ada di
 [`docs/api.md`](docs/api.md).
@@ -243,11 +280,17 @@ Contoh respons lengkap, arti tiap kode, dan aturan preprocessing ada di
 python -m unittest discover -s tests -v
 ```
 
-13 unittest dijalankan dengan **model asli**, bukan model dummy:
-status health, metadata model, prediksi batang & buah, request tanpa
-file, gambar rusak, format tidak didukung, organ tidak valid, endpoint
-tidak dikenal, serta verifikasi bahwa preprocessing menghasilkan piksel
-mentah 0-255.
+Pengujian dijalankan dengan **model asli**, bukan model dummy, dan
+mencakup:
+
+- status health & metadata model,
+- prediksi batang (5 kelas) dan buah (3 kelas),
+- kontrak JSON respons sukses (kunci wajib, urutan probabilitas),
+- request tanpa file, file kosong, gambar rusak, format GIF,
+- organ tidak valid, endpoint tidak ada, metode HTTP salah,
+- penolakan body > batas ukuran (413),
+- ketersediaan `/docs` dan kelengkapan `/openapi.json`,
+- verifikasi preprocessing menghasilkan piksel mentah 0-255.
 
 Uji manual saat server berjalan:
 
@@ -306,10 +349,11 @@ context aman (`localhost` atau HTTPS).
 | Error CORS di browser | Origin tidak terdaftar | Jalankan backend dengan `WEB_PORT` yang sama |
 | Emulator tidak terhubung | Memakai `localhost` | Gunakan `10.0.2.2` |
 | HP fisik tidak terhubung | Beda jaringan / firewall | Samakan Wi-Fi, buka port 5000 |
-| `Address already in use` | Port terpakai | Ganti `FLASK_PORT` |
+| `Address already in use` | Port terpakai | Ganti `APP_PORT` |
 | `INVALID_IMAGE` | File rusak / bukan gambar | Kirim JPEG/PNG/WEBP valid |
 | `FILE_TOO_LARGE` | Upload melebihi batas | Perkecil gambar / naikkan batas |
 | `UNSUPPORTED_FORMAT` | Format di luar JPEG/PNG/WEBP | Konversi gambar |
+| `Form data requires "python-multipart"` | Dependency belum terpasang | `pip install -r requirements.txt` |
 | Hasil selalu sama | Foto tidak representatif | Gunakan foto objek yang jelas |
 
 Backend telah diuji end-to-end dengan aplikasi Flutter pada perangkat
