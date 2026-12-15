@@ -209,5 +209,46 @@ class ApiTestCase(unittest.TestCase):
         self.assertEqual(body["docs"], "/docs")
 
 
+class CorsApiTestCase(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        class CorsConfig(TestConfig):
+            CORS_ALLOWED_ORIGINS = (
+                "http://localhost:8090",
+                "http://127.0.0.1:8090",
+            )
+
+        cls.app = create_app(CorsConfig)
+        cls.client = TestClient(cls.app)
+
+    def test_cors_headers_present_on_health_and_422_rejection(self):
+        origin = "http://localhost:8090"
+
+        health = self.client.get("/api/health", headers={"Origin": origin})
+        self.assertEqual(health.status_code, 200)
+        self.assertEqual(health.headers.get("access-control-allow-origin"), origin)
+
+        buffer = io.BytesIO()
+        Image.new("RGB", (64, 64), color=(10, 20, 30)).save(buffer, format="PNG")
+        response = self.client.post(
+            "/api/predict",
+            headers={"Origin": origin},
+            data={"organ": "batang"},
+            files={"image": ("random.png", buffer.getvalue(), "image/png")},
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.json()["error"]["code"], "NOT_DRAGON_FRUIT")
+        # Header CORS harus tetap dikirim pada error 422 agar Flutter Web bisa membaca responsnya.
+        self.assertEqual(response.headers.get("access-control-allow-origin"), origin)
+
+    def test_cors_omits_disallowed_origin(self):
+        health = self.client.get(
+            "/api/health",
+            headers={"Origin": "http://evil.example"},
+        )
+        self.assertEqual(health.status_code, 200)
+        self.assertIsNone(health.headers.get("access-control-allow-origin"))
+
+
 if __name__ == "__main__":
     unittest.main()

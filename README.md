@@ -191,7 +191,7 @@ Nama lama `FLASK_HOST`, `FLASK_PORT`, dan `FLASK_DEBUG` **masih diterima**
 agar skrip dan catatan lama tetap berjalan; nilai `APP_*` menang bila
 keduanya diisi.
 
-`run.py` membaca environment variable langsung. Untuk memuat `.env`:
+`run.py` otomatis membaca `.env` bila ada (variabel shell yang sudah disetel tetap menang). Untuk skrip bash manual:
 
 ```bash
 set -a; source .env; set +a
@@ -210,6 +210,12 @@ dari `WEB_PORT` bila variabel itu diisi:
 
 ```bash
 WEB_PORT=8090 ./scripts/run_backend.sh
+```
+
+Di Windows PowerShell:
+
+```powershell
+.\scripts\run_backend.ps1 -WebPort 8090
 ```
 
 Manual:
@@ -328,8 +334,11 @@ komputer.
 **Flutter Web** memerlukan CORS karena berbeda origin:
 
 ```bash
-# terminal 1
+# terminal 1 (Linux/macOS/Git Bash)
 WEB_PORT=8090 ./scripts/run_backend.sh
+
+# atau di Windows PowerShell
+.\scripts\run_backend.ps1 -WebPort 8090
 
 # terminal 2 (di repo Flutter)
 flutter run -d web-server --web-port 8090 \
