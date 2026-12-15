@@ -110,6 +110,12 @@ class ModelService:
         self.config = config
         self.models: dict[str, ModelBundle] = {}
         self.errors: dict[str, str] = {}
+        self.gatekeeper: ModelBundle | None = None
+        self.gatekeeper_error: str | None = None
+        self.gatekeeper_threshold: float = float(
+            getattr(config, "GATEKEEPER_THRESHOLD", 0.45)
+        )
+        self.gatekeeper_positive_class: str = "dragon_fruit"
 
     # ------------------------------------------------------------------
     # Pemuatan
@@ -128,6 +134,40 @@ class ModelService:
             except Exception as exc:  # noqa: BLE001 - dicatat per model
                 self.errors[organ] = str(exc)
                 logger.exception("Gagal memuat model %s: %s", organ, exc)
+
+        if getattr(self.config, "GATEKEEPER_ENABLED", False):
+            gk_files = getattr(self.config, "GATEKEEPER_FILES", None)
+            if gk_files:
+                try:
+                    bundle = self._load_one("gatekeeper", gk_files)
+                    meta = self._read_json(
+                        self.config.MODEL_DIR / gk_files["class_mapping"]
+                    ) or {}
+                    self.gatekeeper_positive_class = str(
+                        meta.get("positive_class", "dragon_fruit")
+                    )
+                    if (
+                        getattr(self.config, "GATEKEEPER_THRESHOLD_ENV", None)
+                        is None
+                        and "recommended_threshold" in meta
+                    ):
+                        self.gatekeeper_threshold = float(meta["recommended_threshold"])
+                    if self.gatekeeper_positive_class not in bundle.class_names:
+                        raise ValueError(
+                            f"Kelas positif '{self.gatekeeper_positive_class}' "
+                            f"tidak ada di metadata gatekeeper: {bundle.class_names}"
+                        )
+                    self.gatekeeper = bundle
+                    self.gatekeeper_error = None
+                    logger.info(
+                        "Model gatekeeper dimuat dari %s (threshold=%.2f)",
+                        bundle.model_path,
+                        self.gatekeeper_threshold,
+                    )
+                except Exception as exc:  # noqa: BLE001 - dicatat terpisah
+                    self.gatekeeper = None
+                    self.gatekeeper_error = str(exc)
+                    logger.exception("Gagal memuat model gatekeeper: %s", exc)
 
     def _load_one(self, organ: str, files: dict[str, str]) -> ModelBundle:
         model_path = self.config.MODEL_DIR / files["model"]
@@ -210,8 +250,24 @@ class ModelService:
     def get(self, organ: str) -> ModelBundle | None:
         return self.models.get(organ)
 
+    def check_dragon_fruit(self, batch: np.ndarray) -> tuple[bool, float, str]:
+        """Periksa apakah gambar merupakan batang atau buah naga."""
+        if self.gatekeeper is None:
+            raise RuntimeError(self.gatekeeper_error or "Gatekeeper model is not loaded")
+        result = self.gatekeeper.predict(batch)
+        prob_map = {
+            item["class_name"]: float(item["probability"])
+            for item in result["probabilities"]
+        }
+        dragon_prob = prob_map.get(self.gatekeeper_positive_class, 0.0)
+        return (
+            dragon_prob >= self.gatekeeper_threshold,
+            dragon_prob,
+            str(result["class_name"]),
+        )
+
     def health(self) -> dict[str, Any]:
-        return {
+        payload: dict[str, Any] = {
             "model_loaded": self.is_ready,
             "models": {
                 organ: {
@@ -221,6 +277,12 @@ class ModelService:
                 for organ in self.config.MODEL_FILES
             },
         }
+        if getattr(self.config, "GATEKEEPER_ENABLED", False):
+            payload["gatekeeper"] = {
+                "loaded": self.gatekeeper is not None,
+                "error": self.gatekeeper_error,
+            }
+        return payload
 
     def info(self) -> dict[str, Any]:
         return {

@@ -34,6 +34,16 @@ def _env_int(names: tuple[str, ...], default: int) -> int:
         return default
 
 
+def _env_float(names: tuple[str, ...], default: float) -> float:
+    raw = _env_first(*names)
+    if raw is None:
+        return default
+    try:
+        return float(raw)
+    except ValueError:
+        return default
+
+
 def _env_bool(names: tuple[str, ...], default: bool) -> bool:
     raw = _env_first(*names)
     if raw is None:
@@ -76,6 +86,18 @@ class Config:
             "metrics": os.getenv("METRICS_BUAH_FILE", "metrics_buah.json"),
         },
     }
+
+    # --- Gatekeeper (Deteksi Buah/Batang Naga vs Non-Target) -------------
+    GATEKEEPER_ENABLED = _env_bool(("GATEKEEPER_ENABLED",), True)
+    GATEKEEPER_FILES = {
+        "model": os.getenv("MODEL_GATEKEEPER_FILE", "model_gatekeeper.tflite"),
+        "class_mapping": os.getenv(
+            "CLASS_MAPPING_GATEKEEPER_FILE", "class_mapping_gatekeeper.json"
+        ),
+        "metrics": os.getenv("METRICS_GATEKEEPER_FILE", "metrics_gatekeeper.json"),
+    }
+    GATEKEEPER_THRESHOLD_ENV = _env_first("GATEKEEPER_THRESHOLD")
+    GATEKEEPER_THRESHOLD = _env_float(("GATEKEEPER_THRESHOLD",), 0.45)
 
     # --- Upload ---------------------------------------------------------
     MAX_CONTENT_LENGTH_MB = _env_int(("MAX_CONTENT_LENGTH_MB",), 10)

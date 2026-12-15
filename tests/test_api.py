@@ -50,6 +50,8 @@ class ApiTestCase(unittest.TestCase):
             body["model_loaded"], not self.service.errors and bool(self.service.models)
         )
         self.assertEqual(set(body["models"]), {"batang", "buah"})
+        self.assertIn("gatekeeper", body)
+        self.assertTrue(body["gatekeeper"]["loaded"])
         for state in body["models"].values():
             self.assertEqual(set(state), {"loaded", "error"})
 
@@ -165,6 +167,12 @@ class ApiTestCase(unittest.TestCase):
     def test_predict_with_invalid_organ(self):
         response = self._post_image(self._sample_bytes(), organ="daun")
         self._assert_error(response, 400, "INVALID_ORGAN")
+
+    def test_predict_rejects_non_dragon_fruit_image(self):
+        buffer = io.BytesIO()
+        Image.new("RGB", (256, 256), color=(20, 40, 200)).save(buffer, format="PNG")
+        response = self._post_image(buffer.getvalue(), filename="random.png", organ="batang")
+        self._assert_error(response, 422, "NOT_DRAGON_FRUIT")
 
     def test_unknown_endpoint_returns_json(self):
         response = self.client.get("/api/tidak-ada")

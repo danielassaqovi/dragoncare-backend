@@ -46,6 +46,7 @@ class HealthResponse(BaseModel):
         description="True hanya jika semua model berhasil dimuat"
     )
     models: dict[str, HealthModelState]
+    gatekeeper: HealthModelState | None = None
 
 
 class ModelInfoItem(BaseModel):

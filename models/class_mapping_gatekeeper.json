@@ -1,0 +1,14 @@
+{
+  "organ": "gatekeeper",
+  "class_names": [
+    "non_dragon_fruit",
+    "dragon_fruit"
+  ],
+  "class_to_idx": {
+    "non_dragon_fruit": 0,
+    "dragon_fruit": 1
+  },
+  "positive_class": "dragon_fruit",
+  "recommended_threshold": 0.45,
+  "preprocessing": "input RGB 0-255, resize 224x224, normalisasi di dalam model"
+}

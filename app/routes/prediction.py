@@ -31,6 +31,10 @@ api = APIRouter(prefix="/api")
 ERROR_RESPONSES = {
     400: {"model": ErrorResponse, "description": "Request tidak valid"},
     413: {"model": ErrorResponse, "description": "File melebihi batas ukuran"},
+    422: {
+        "model": ErrorResponse,
+        "description": "Gambar tidak terdeteksi sebagai batang atau buah naga",
+    },
     500: {"model": ErrorResponse, "description": "Kesalahan internal server"},
     503: {"model": ErrorResponse, "description": "Model belum siap"},
 }
@@ -52,6 +56,7 @@ def health(service: Annotated[ModelService, Depends(get_model_service)]):
         message="Backend is running",
         model_loaded=state["model_loaded"],
         models=state["models"],
+        gatekeeper=state.get("gatekeeper"),
     )
 
 
@@ -139,6 +144,37 @@ def predict(
             f"{bundle.input_channels}",
             400,
         )
+
+    if getattr(config, "GATEKEEPER_ENABLED", False):
+        if service.gatekeeper is None:
+            raise ApiError(
+                "MODEL_NOT_LOADED",
+                service.gatekeeper_error or "Gatekeeper model is not loaded",
+                503,
+            )
+        try:
+            accepted, dragon_prob, top_label = service.check_dragon_fruit(batch)
+        except Exception as exc:  # noqa: BLE001 - jangan bocorkan detail internal
+            logger.exception("Gatekeeper inference failed")
+            raise ApiError(
+                "INFERENCE_ERROR", "Gatekeeper failed to process the image", 500
+            ) from exc
+
+        logger.info(
+            "Gatekeeper organ=%s top=%s p_dragon=%.4f threshold=%.2f accepted=%s",
+            selected_organ,
+            top_label,
+            dragon_prob,
+            service.gatekeeper_threshold,
+            accepted,
+        )
+        if not accepted:
+            raise ApiError(
+                "NOT_DRAGON_FRUIT",
+                "Gambar tidak terdeteksi sebagai batang atau buah naga. "
+                "Pastikan foto fokus pada tanaman buah naga.",
+                422,
+            )
 
     try:
         prediction = bundle.predict(batch)

@@ -1,0 +1,126 @@
+{
+  "task": "dragon_fruit_vs_non_dragon_fruit_gatekeeper",
+  "backbone": "MobileNetV3Large",
+  "num_classes": 2,
+  "class_names": [
+    "non_dragon_fruit",
+    "dragon_fruit"
+  ],
+  "train_size": 1141,
+  "val_size": 244,
+  "test_size": 245,
+  "recommended_threshold": 0.45,
+  "baseline_val_logistic_regression": {
+    "threshold": 0.5,
+    "accuracy": 0.9385245901639344,
+    "precision_dragon": 0.90625,
+    "recall_dragon": 0.8656716417910447,
+    "f1_dragon": 0.8854961832061069,
+    "precision_macro": 0.928125,
+    "recall_macro": 0.9158866683531495,
+    "f1_macro": 0.9217396882417089,
+    "roc_auc": 0.9655957500632433,
+    "pr_auc": 0.894801629365753,
+    "confusion_matrix": [
+      [
+        171,
+        6
+      ],
+      [
+        9,
+        58
+      ]
+    ]
+  },
+  "selected_val_mobilenetv3large": {
+    "threshold": 0.45,
+    "accuracy": 0.9385245901639344,
+    "precision_dragon": 0.9193548387096774,
+    "recall_dragon": 0.8507462686567164,
+    "f1_dragon": 0.8837209302325582,
+    "precision_macro": 0.9322048918823111,
+    "recall_macro": 0.9112488405430474,
+    "f1_macro": 0.9209691002137721,
+    "roc_auc": 0.9802681507715658,
+    "pr_auc": 0.9433355838884132,
+    "confusion_matrix": [
+      [
+        172,
+        5
+      ],
+      [
+        10,
+        57
+      ]
+    ]
+  },
+  "accuracy": 0.9755102040816327,
+  "precision_dragon": 0.9178082191780822,
+  "recall_dragon": 1.0,
+  "f1_dragon": 0.9571428571428572,
+  "precision_macro": 0.9589041095890412,
+  "recall_macro": 0.9831460674157304,
+  "f1_macro": 0.97,
+  "roc_auc": 0.9963105819218514,
+  "pr_auc": 0.9899149762088354,
+  "confusion_matrix": [
+    [
+      172,
+      6
+    ],
+    [
+      0,
+      67
+    ]
+  ],
+  "real_app_holdout": [
+    {
+      "file": "assets/images/batang_sakit.jpg",
+      "expected": 1,
+      "pred": 1,
+      "prob_dragon": 0.9955
+    },
+    {
+      "file": "assets/images/riwayat_1.jpg",
+      "expected": 1,
+      "pred": 1,
+      "prob_dragon": 0.951
+    },
+    {
+      "file": "assets/images/riwayat_2.jpg",
+      "expected": 1,
+      "pred": 1,
+      "prob_dragon": 0.6403
+    },
+    {
+      "file": "assets/images/riwayat_3.jpg",
+      "expected": 1,
+      "pred": 1,
+      "prob_dragon": 0.8748
+    },
+    {
+      "file": "assets/images/kebun.jpg",
+      "expected": 1,
+      "pred": 1,
+      "prob_dragon": 0.9748
+    },
+    {
+      "file": "assets/images/logo.png",
+      "expected": 0,
+      "pred": 0,
+      "prob_dragon": 0.0052
+    },
+    {
+      "file": "assets/images/onboarding_hero.png",
+      "expected": 0,
+      "pred": 0,
+      "prob_dragon": 0.0016
+    },
+    {
+      "file": "assets/images/onboarding_bottom.png",
+      "expected": 0,
+      "pred": 1,
+      "prob_dragon": 0.8736
+    }
+  ]
+}
